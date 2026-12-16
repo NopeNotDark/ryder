@@ -1,0 +1,43 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.82"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+# internal
+bustime = { path = "crates/bustime" }
+eta = { path = "crates/eta" }
+history = { path = "crates/history" }
+timetable = { path = "crates/timetable" }
+# external
+anyhow = "1"
+chrono = "0.4"
+chrono-tz = "0.10"
+csv = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", default-features = false }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Times and distances are f64 by design; these pedantic lints fight that.
+cast_precision_loss = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+must_use_candidate = "allow"

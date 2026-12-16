@@ -1,0 +1,20 @@
+[package]
+name = "eta"
+description = "Bus arrival prediction: detects stop crossings, learns travel times, forecasts arrivals"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+# JSON Schema for the public types (`schemars`).
+schema = ["dep:schemars", "bustime/schema"]
+
+[dependencies]
+bustime.workspace = true
+schemars = { workspace = true, optional = true }
+serde.workspace = true
+
+[lints]
+workspace = true

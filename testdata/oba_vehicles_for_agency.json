@@ -1,0 +1,170 @@
+{
+ "code": 200,
+ "currentTime": 1797358208664,
+ "text": "OK",
+ "version": 2,
+ "data": {
+  "limitExceeded": false,
+  "list": [
+   {
+    "lastLocationUpdateTime": 1797358193000,
+    "lastUpdateTime": 1797358193000,
+    "location": {
+     "lat": 40.7657387947404,
+     "lon": -73.74110123683222
+    },
+    "occupancyCapacity": null,
+    "occupancyCount": null,
+    "occupancyStatus": null,
+    "phase": "in_progress",
+    "status": "blockInf",
+    "tripId": "MTA NYCT_CS_D6-Weekday-SDon-078200_Q12_6",
+    "vehicleId": "MTA NYCT_4747"
+   },
+   {
+    "lastLocationUpdateTime": 1797358186000,
+    "lastUpdateTime": 1797358186000,
+    "location": {
+     "lat": 40.77145380071274,
+     "lon": -73.73481617979176
+    },
+    "occupancyCapacity": null,
+    "occupancyCount": null,
+    "occupancyStatus": null,
+    "phase": "layover_during",
+    "status": "blockInf",
+    "tripId": "MTA NYCT_CS_D6-Weekday-SDon-079200_Q12_11",
+    "vehicleId": "MTA NYCT_6020"
+   },
+   {
+    "lastLocationUpdateTime": 1797358202000,
+    "lastUpdateTime": 1797358202000,
+    "location": {
+     "lat": 40.75912857055664,
+     "lon": -73.97911071777344
+    },
+    "occupancyCapacity": 65,
+    "occupancyCount": 5,
+    "occupancyStatus": null,
+    "phase": "in_progress",
+    "status": "blockInf+deviated",
+    "tripId": "MTA NYCT_YU_D6-Weekday-SDon-065000_MISC_737",
+    "vehicleId": "MTA NYCT_2550"
+   },
+   {
+    "lastLocationUpdateTime": 1797358200000,
+    "lastUpdateTime": 1797358200000,
+    "location": {
+     "lat": 40.841112,
+     "lon": -73.842809
+    },
+    "occupancyCapacity": 80,
+    "occupancyCount": 9,
+    "occupancyStatus": 1,
+    "phase": "in_progress",
+    "status": "blockInf+stalled",
+    "tripId": "MTA NYCT_WF_D6-Weekday-SDon-073500_BX8_5",
+    "vehicleId": "MTA NYCT_7129"
+   },
+   {
+    "lastLocationUpdateTime": 1797358206000,
+    "lastUpdateTime": 1797358206000,
+    "location": {
+     "lat": 40.8667106628418,
+     "lon": -73.8329086303711
+    },
+    "occupancyCapacity": null,
+    "occupancyCount": null,
+    "occupancyStatus": null,
+    "phase": "at_base",
+    "status": "default",
+    "tripId": "",
+    "vehicleId": "MTA NYCT_9770"
+   },
+   {
+    "lastLocationUpdateTime": 1797358199000,
+    "lastUpdateTime": 1797358199000,
+    "location": {
+     "lat": 40.6639289855957,
+     "lon": -73.89382934570312
+    },
+    "occupancyCapacity": null,
+    "occupancyCount": null,
+    "occupancyStatus": null,
+    "phase": "deadhead_before",
+    "status": "blockInf",
+    "tripId": "MTA NYCT_EN_D6-Weekday-SDon-081100_B82_621",
+    "vehicleId": "MTA NYCT_7112"
+   }
+  ],
+  "outOfRange": false,
+  "references": {
+   "agencies": [],
+   "routes": [],
+   "situations": [],
+   "stops": [],
+   "trips": [
+    {
+     "blockId": "MTA NYCT_CS_D6-Weekday-SDon_E_CS_20100_Q12-9",
+     "directionId": "1",
+     "id": "MTA NYCT_CS_D6-Weekday-SDon-078200_Q12_6",
+     "routeId": "MTA NYCT_Q12",
+     "routeShortName": "",
+     "serviceId": "MTA_CS_D6-Weekday-SDon",
+     "shapeId": "MTA_Q121933",
+     "timeZone": "",
+     "tripHeadsign": "FLUSHING via NORTHERN BL",
+     "tripShortName": ""
+    },
+    {
+     "blockId": "MTA NYCT_CS_D6-Weekday-SDon_E_CS_19560_Q12-8",
+     "directionId": "1",
+     "id": "MTA NYCT_CS_D6-Weekday-SDon-079200_Q12_11",
+     "routeId": "MTA NYCT_Q12",
+     "routeShortName": "",
+     "serviceId": "MTA_CS_D6-Weekday-SDon",
+     "shapeId": "MTA_Q121933",
+     "timeZone": "",
+     "tripHeadsign": "FLUSHING via NORTHERN BL",
+     "tripShortName": ""
+    },
+    {
+     "blockId": "MTA NYCT_YU_D6-Weekday-SDon_E_YU_38700_MISC-737",
+     "directionId": "0",
+     "id": "MTA NYCT_YU_D6-Weekday-SDon-065000_MISC_737",
+     "routeId": "MTA NYCT_SIM1C",
+     "routeShortName": "",
+     "serviceId": "MTA_YU_D6-Weekday-SDon",
+     "shapeId": "MTA_SIM1C0104",
+     "timeZone": "",
+     "tripHeadsign": "MIDTOWN via CHURCH ST via 6 AV",
+     "tripShortName": ""
+    },
+    {
+     "blockId": "MTA NYCT_WF_D6-Weekday-SDon_E_WF_19380_BX31-605",
+     "directionId": "1",
+     "id": "MTA NYCT_WF_D6-Weekday-SDon-073500_BX8_5",
+     "routeId": "MTA NYCT_BX31",
+     "routeShortName": "",
+     "serviceId": "MTA_WF_D6-Weekday-SDon",
+     "shapeId": "MTA_BX310038",
+     "timeZone": "",
+     "tripHeadsign": "WESTCHESTER SQ",
+     "tripShortName": ""
+    },
+    {
+     "blockId": "MTA NYCT_EN_D6-Weekday-SDon_E_EN_47460_B82-621",
+     "directionId": "1",
+     "id": "MTA NYCT_EN_D6-Weekday-SDon-081100_B82_621",
+     "routeId": "MTA NYCT_B82",
+     "routeShortName": "",
+     "serviceId": "MTA_EN_D6-Weekday-SDon",
+     "shapeId": "MTA_B820103",
+     "timeZone": "",
+     "tripHeadsign": "CONEY ISLAND STILLWELL AV via FLATLANDS",
+     "tripShortName": ""
+    }
+   ]
+  }
+ }
+}

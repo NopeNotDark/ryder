@@ -1,0 +1,12 @@
+/target/
+
+# The Bus Time key.
+.env
+
+# Local data: recorded history, downloaded timetables.
+/data/
+*.db
+*.db-shm
+*.db-wal
+gtfs/
+*.log

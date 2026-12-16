@@ -1,0 +1,22 @@
+[package]
+name = "history"
+description = "SQLite record of vehicle reports, observed arrivals, travel times and predictions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+# JSON Schema for the public types (`schemars`).
+schema = ["dep:schemars", "bustime/schema", "eta/schema"]
+
+[dependencies]
+bustime = { workspace = true, features = ["sqlite"] }
+schemars = { workspace = true, optional = true }
+eta.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

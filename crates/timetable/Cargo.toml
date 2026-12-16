@@ -1,0 +1,24 @@
+[package]
+name = "timetable"
+description = "MTA's bus schedules (GTFS) for one service day, and journey planning over them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+schema = ["dep:schemars", "bustime/schema"]
+
+[dependencies]
+anyhow.workspace = true
+bustime.workspace = true
+chrono.workspace = true
+chrono-tz.workspace = true
+csv.workspace = true
+schemars = { workspace = true, optional = true }
+serde.workspace = true
+zip.workspace = true
+
+[lints]
+workspace = true
