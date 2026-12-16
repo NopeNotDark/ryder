@@ -71,6 +71,11 @@ pub struct FeedTrip {
     pub calls: Vec<(u32, i32, i32)>,
     /// Index into [`Feed::shapes`]: the path it follows, if the archive gives one.
     pub shape: Option<u32>,
+    /// GTFS block id: the trips one bus runs back to back in a day.
+    pub block: Option<String>,
+    /// Days from the service day this run belongs to: -1 for last night's runs still going after
+    /// midnight, 1 for tomorrow's first, otherwise 0.
+    pub day_offset: i32,
 }
 
 /// Reads every archive in `archives` for service day `date`.
@@ -128,6 +133,7 @@ struct Planned {
     calls: Vec<(u32, u32, i32, i32)>,
     /// The archive's id for its shape.
     shape: Option<String>,
+    block: Option<String>,
 }
 
 fn read_stops(bytes: &[u8], feed: &mut Feed, stop_index: &mut HashMap<StopId, u32>) -> anyhow::Result<()> {
@@ -182,8 +188,9 @@ fn read_trips(
         "trip_headsign",
         "shape_id",
         "direction_id",
+        "block_id",
     ])? {
-        let [trip, route, service, headsign, shape, direction] = row?;
+        let [trip, route, service, headsign, shape, direction, block] = row?;
         let (Some(offsets), Some(&route)) = (services.get(&service), routes.get(&route)) else { continue };
         trips.insert(
             trip.into_bytes().into_boxed_slice(),
@@ -194,6 +201,7 @@ fn read_trips(
                 offsets: offsets.clone(),
                 calls: Vec::new(),
                 shape: (!shape.is_empty()).then_some(shape),
+                block: (!block.is_empty()).then_some(block),
             },
         );
     }
@@ -263,6 +271,8 @@ fn add_runs(
                     .map(|&(_, stop, arr, dep)| (stop, arr + offset, dep + offset))
                     .collect(),
                 shape: trip.shape.as_ref().and_then(|s| shapes.get(s)).copied(),
+                block: trip.block.clone(),
+                day_offset: offset / DAY_S,
             });
         }
     }
@@ -416,7 +426,7 @@ pub(crate) mod tests {
     use super::*;
 
     /// Writes a tiny GTFS archive and returns its path: two routes crossing at stop B, a weekday
-    /// service, and one trip that runs past midnight.
+    /// service, one trip that runs past midnight, and one bus that runs both routes.
     pub(crate) fn tiny_archive(dir: &Path) -> std::path::PathBuf {
         let path = dir.join("tiny.zip");
         let mut zip = zip::ZipWriter::new(File::create(&path).unwrap());
@@ -425,7 +435,8 @@ pub(crate) mod tests {
             ("calendar_dates.txt", "service_id,date,exception_type\nWK,20261225,2\n"),
             ("routes.txt", "route_id,agency_id,route_short_name,route_long_name,route_type,route_color,route_text_color\nX1,MTA NYCT,X1,,3,EE352E,FFFFFF\nY2,MTA NYCT,Y2,,3,006CB7,FFFFFF\n"),
             ("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\n1,A ST/1 AV,40.7000,-73.8000\n2,B ST/1 AV,40.7000,-73.7900\n3,C ST/1 AV,40.7000,-73.7800\n4,B ST/2 AV,40.7100,-73.7900\n5,B ST/3 AV,40.7200,-73.7900\n6,B ST/1 AV,40.7001,-73.7901\n"),
-            ("trips.txt", "route_id,service_id,trip_id,trip_headsign,direction_id\nX1,WK,x-early,C ST,0\nX1,WK,x-late,C ST,0\nX1,WK,x-night,C ST,0\nY2,WK,y-1,3 AV,0\nY2,WK,y-2,3 AV,0\n"),
+            // Bus b1 runs x-early, then crosses to Y2 for y-2; y-1 has no block.
+            ("trips.txt", "route_id,service_id,trip_id,trip_headsign,direction_id,block_id\nX1,WK,x-early,C ST,0,b1\nX1,WK,x-late,C ST,0,b2\nX1,WK,x-night,C ST,0,b3\nY2,WK,y-1,3 AV,0,\nY2,WK,y-2,3 AV,0,b1\n"),
             ("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n\
                 x-early,08:00:00,08:00:00,1,1\nx-early,08:05:00,08:05:00,2,2\nx-early,08:10:00,08:10:00,3,3\n\
                 x-late,08:30:00,08:30:00,1,1\nx-late,08:35:00,08:35:00,2,2\nx-late,08:40:00,08:40:00,3,3\n\

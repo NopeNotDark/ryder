@@ -10,5 +10,5 @@ pub mod day;
 pub mod feed;
 pub mod journeys;
 
-pub use day::{Day, Departure, Stop};
+pub use day::{Day, Departure, RunTrip, Stop};
 pub use journeys::{plan, plan_arriving_by, Call, Journey, Leg, LiveBus};

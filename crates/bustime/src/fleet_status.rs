@@ -59,7 +59,10 @@ pub struct FleetVehicle {
     pub stalled: bool,
     /// Off its route (usually a detour). SIRI omits these buses entirely.
     pub detoured: bool,
-    /// Route of the trip the bus is on or heading to.
+    /// Bus Time id of the trip the bus is on or heading to, e.g.
+    /// `MTA NYCT_CS_D6-Weekday-SDon-078200_Q12_6`: the GTFS trip id after the agency.
+    pub trip: Option<String>,
+    /// Route of that trip.
     pub route: Option<RouteId>,
     /// Depot code from that trip's id, e.g. `CS`.
     pub depot: Option<String>,
@@ -151,6 +154,7 @@ pub fn parse_fleet_status(body: &str) -> Result<Vec<FleetVehicle>, Error> {
                 activity: Activity::from_oba(v.phase.as_deref().unwrap_or_default()),
                 stalled: status.contains("stalled"),
                 detoured: status.contains("deviated"),
+                trip: v.trip_id.clone().filter(|t| !t.is_empty()),
                 route: trip.map(|t| RouteId::new(&t.route_id)),
                 depot: v.trip_id.as_deref().and_then(crate::ids::depot_code).map(str::to_owned),
                 headsign: trip.and_then(|t| t.headsign.clone()),
@@ -190,6 +194,8 @@ mod tests {
         let pulling_out = bus("MTA NYCT_7112");
         assert_eq!(pulling_out.activity, Activity::PullingOut);
         assert_eq!(pulling_out.route, Some(RouteId::from("MTA NYCT_B82")));
+        assert_eq!(pulling_out.trip.as_deref(), Some("MTA NYCT_EN_D6-Weekday-SDon-081100_B82_621"));
+        assert_eq!(bus("MTA NYCT_9770").trip, None);
         assert!(pulling_out.updated_at > 1.7e9);
     }
 

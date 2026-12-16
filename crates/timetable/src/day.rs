@@ -43,6 +43,10 @@ pub struct Day {
     pub(crate) walks: Vec<Vec<(u32, i32)>>,
     stop_index: HashMap<StopId, u32>,
     grid: HashMap<(i32, i32), Vec<u32>>,
+    /// Each trip id's runs: pattern and trip within it (a trip can run on two days in one).
+    trip_runs: HashMap<String, Vec<(u32, u32)>>,
+    /// The runs each bus makes back to back on one day (GTFS blocks), as pattern and trip.
+    blocks: Vec<Vec<(u32, u32)>>,
 }
 
 /// A bus stop.
@@ -73,6 +77,8 @@ pub(crate) struct Pattern {
 pub(crate) struct PatternTrip {
     pub id: String,
     pub headsign: String,
+    /// Index into [`Day::blocks`]: the bus's other trips that day.
+    pub block: Option<u32>,
 }
 
 impl Pattern {
@@ -111,6 +117,9 @@ impl Day {
         trips.sort_by_key(|t| t.calls[0].2);
         let mut by_sequence: HashMap<(u32, Vec<u32>), usize> = HashMap::new();
         let mut patterns: Vec<Pattern> = Vec::new();
+        let mut trip_runs: HashMap<String, Vec<(u32, u32)>> = HashMap::new();
+        let mut block_index: HashMap<(String, i32), u32> = HashMap::new();
+        let mut blocks: Vec<Vec<(u32, u32)>> = Vec::new();
         for trip in trips {
             let sequence: Vec<u32> = trip.calls.iter().map(|c| c.0).collect();
             let index = *by_sequence.entry((trip.route, sequence.clone())).or_insert_with(|| {
@@ -125,7 +134,18 @@ impl Day {
                 patterns.len() - 1
             });
             let pattern = &mut patterns[index];
-            pattern.trips.push(PatternTrip { id: trip.id, headsign: trip.headsign });
+            let run = (index_u32(index), index_u32(pattern.trips.len()));
+            let block = trip.block.map(|b| {
+                *block_index.entry((b, trip.day_offset)).or_insert_with(|| {
+                    blocks.push(Vec::new());
+                    index_u32(blocks.len() - 1)
+                })
+            });
+            if let Some(b) = block {
+                blocks[b as usize].push(run);
+            }
+            trip_runs.entry(trip.id.clone()).or_default().push(run);
+            pattern.trips.push(PatternTrip { id: trip.id, headsign: trip.headsign, block });
             pattern.times.extend(trip.calls.iter().map(|c| (c.1, c.2)));
         }
 
@@ -152,6 +172,8 @@ impl Day {
             walks: Vec::new(),
             stop_index,
             grid,
+            trip_runs,
+            blocks,
         };
         day.walks = (0..day.stops.len())
             .map(|i| {
@@ -268,6 +290,44 @@ impl Day {
             .collect()
     }
 
+    /// The trips of the bus running `trip_id` around `near` (seconds from the day's start), earliest
+    /// first: its whole day when the timetable says which bus runs what, else just that trip. Empty
+    /// if the day has no such trip.
+    pub fn run(&self, trip_id: &str, near: i32) -> Vec<RunTrip<'_>> {
+        let Some(runs) = self.trip_runs.get(trip_id) else { return Vec::new() };
+        // A trip running on two days in one (late at night) is the one nearest `near`.
+        let away = |&(p, t): &(u32, u32)| {
+            let pattern = &self.patterns[p as usize];
+            let (t, last) = (t as usize, pattern.stops.len() - 1);
+            (pattern.departure(t, 0) - near).max(near - pattern.arrival(t, last)).max(0)
+        };
+        let Some(&run) = runs.iter().min_by_key(|r| away(r)) else { return Vec::new() };
+        let block = self.patterns[run.0 as usize].trips[run.1 as usize].block;
+        let mut trips: Vec<RunTrip<'_>> = match block {
+            Some(b) => self.blocks[b as usize].iter().map(|&r| self.run_trip(r)).collect(),
+            None => vec![self.run_trip(run)],
+        };
+        trips.sort_by_key(|t| t.departs);
+        trips
+    }
+
+    fn run_trip(&self, (p, t): (u32, u32)) -> RunTrip<'_> {
+        let pattern = &self.patterns[p as usize];
+        let (t, last) = (t as usize, pattern.stops.len() - 1);
+        let route = self.route_at(pattern.route);
+        RunTrip {
+            route: &route.id,
+            short_name: &route.short_name,
+            headsign: &pattern.trips[t].headsign,
+            trip_id: &pattern.trips[t].id,
+            direction: &pattern.direction,
+            from: self.stop_at(pattern.stops[0]),
+            to: self.stop_at(pattern.stops[last]),
+            departs: pattern.departure(t, 0),
+            arrives: pattern.arrival(t, last),
+        }
+    }
+
     /// Number of trips this day carries.
     pub fn trip_count(&self) -> usize {
         self.patterns.iter().map(|p| p.trips.len()).sum()
@@ -283,6 +343,23 @@ pub struct Departure<'d> {
     pub trip_id: &'d str,
     /// Seconds from the day's start.
     pub departs: i32,
+}
+
+/// One trip in a bus's day.
+#[derive(Debug, Clone)]
+pub struct RunTrip<'d> {
+    pub route: &'d RouteId,
+    pub short_name: &'d str,
+    pub headsign: &'d str,
+    pub trip_id: &'d str,
+    /// GTFS direction, `0` or `1`.
+    pub direction: &'d str,
+    /// Where it starts and ends.
+    pub from: &'d Stop,
+    pub to: &'d Stop,
+    /// Leaving its first stop and reaching its last, seconds from the day's start.
+    pub departs: i32,
+    pub arrives: i32,
 }
 
 fn index_u32(i: usize) -> u32 {
@@ -330,5 +407,26 @@ pub(crate) mod tests {
         assert!(day.walks[two as usize]
             .iter()
             .any(|&(s, secs)| day.stop_at(s).id.as_str() == "6" && secs < 60));
+    }
+
+    #[test]
+    fn a_bus_day_is_every_trip_of_its_block() {
+        let day = tiny_day();
+        let ids = |trips: Vec<RunTrip<'_>>| trips.iter().map(|t| t.trip_id.to_owned()).collect::<Vec<_>>();
+        // Bus b1 runs the X1 to C St, then the Y2 to 3 Av.
+        let b1 = day.run("y-2", 8 * 3600);
+        assert_eq!(ids(b1.clone()), ["x-early", "y-2"]);
+        assert_eq!((b1[0].from.name.as_str(), b1[0].to.name.as_str()), ("A ST/1 AV", "C ST/1 AV"));
+        assert_eq!(
+            (b1[1].short_name, b1[1].departs, b1[1].arrives),
+            ("Y2", 8 * 3600 + 12 * 60, 8 * 3600 + 28 * 60)
+        );
+        // No block: just the trip.
+        assert_eq!(ids(day.run("y-1", 8 * 3600)), ["y-1"]);
+        // A late trip runs twice in one day; the run nearest the time asked about is the one.
+        assert_eq!(day.run("x-night", 3000)[0].departs, 50 * 60);
+        assert_eq!(day.run("x-night", 24 * 3600)[0].departs, 24 * 3600 + 50 * 60);
+        assert_eq!(day.run("x-night", 24 * 3600).len(), 1, "last night's run is another day's block");
+        assert!(day.run("nope", 0).is_empty());
     }
 }
